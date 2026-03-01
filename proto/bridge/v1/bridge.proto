@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package bridge.v1;
+
+option go_package = "github.com/ilvar/kafka-grpc-bridge/gen/proto/bridge/v1;bridgev1";
+
+service BridgeService {
+  rpc BidiStream(stream StreamMessage) returns (stream StreamMessage);
+}
+
+message StreamMessage {
+  oneof msg {
+    KafkaEnvelope envelope = 1;
+    Ack ack = 2;
+  }
+}
+
+message Ack {
+  uint64 seq = 1;
+}
+
+message KafkaEnvelope {
+  uint64 seq = 1;
+  repeated KafkaRecord records = 2;
+}
+
+message KafkaRecord {
+  string topic = 1;
+  bytes key = 2;
+  bytes value = 3;
+  repeated KafkaHeader headers = 4;
+  int32 partition = 5;
+  int64 offset = 6;
+  int64 timestamp_ms = 7;
+}
+
+message KafkaHeader {
+  string key = 1;
+  bytes value = 2;
+}

@@ -226,7 +226,7 @@ func BenchmarkThroughput(b *testing.B) {
 	}
 
 	n := 100000
-	numProducers := 2
+	numProducers := 4
 	perProducer := n / numProducers
 	msgSize := 1024 // 1KB per message
 

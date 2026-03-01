@@ -19,6 +19,7 @@ type Config struct {
 	TopicMapping map[string]string `yaml:"topic_mapping"` // source → dest overrides
 
 	Batching   BatchingConfig `yaml:"batching"`
+	Ack        AckConfig      `yaml:"ack"`
 	Log        LogConfig      `yaml:"log"`
 	HealthAddr string         `yaml:"health_addr"` // HTTP health endpoint address (e.g. ":8080")
 }
@@ -60,6 +61,11 @@ type BatchingConfig struct {
 	ChanSize int           `yaml:"chan_size"`
 }
 
+type AckConfig struct {
+	MaxPending int           `yaml:"max_pending"`
+	AckTimeout time.Duration `yaml:"ack_timeout"`
+}
+
 type LogConfig struct {
 	Level  string `yaml:"level"`  // "debug", "info", "warn", "error"
 	Format string `yaml:"format"` // "json", "text"
@@ -76,6 +82,10 @@ func Load(path string) (*Config, error) {
 			MaxSize:  100,
 			MaxWait:  50 * time.Millisecond,
 			ChanSize: 64,
+		},
+		Ack: AckConfig{
+			MaxPending: 100,
+			AckTimeout: 30 * time.Second,
 		},
 		Log: LogConfig{
 			Level:  "info",

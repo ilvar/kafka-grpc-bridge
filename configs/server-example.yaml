@@ -26,6 +26,10 @@ batching:
   max_wait: 50ms
   chan_size: 64
 
+ack:
+  max_pending: 100
+  ack_timeout: 30s
+
 # health_addr: ":8080"  # HTTP health endpoint (GET /healthz)
 
 log:

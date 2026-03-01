@@ -41,6 +41,8 @@ YAML config file passed via `-config` flag. See `configs/server-example.yaml` an
 | `batching.max_size` | Max records per gRPC envelope before flushing (default 100) |
 | `batching.max_wait` | Max time to wait before flushing a partial batch (default 50ms) |
 | `batching.chan_size` | Internal channel buffer size (default 64) |
+| `ack.max_pending` | Max unacknowledged envelopes before back-pressure (default 100) |
+| `ack.ack_timeout` | Timeout waiting for ack before treating as failure (default 30s) |
 | `health_addr` | HTTP health endpoint address, e.g. `:8080` (disabled if empty) |
 | `log.level` | `debug`, `info`, `warn`, `error` |
 | `log.format` | `text` or `json` |
@@ -74,7 +76,7 @@ configs/                        # Example and docker config files
 
 ## Design Decisions
 
-- **At-least-once delivery**: consumer commits after channel handoff, not after remote production
+- **At-least-once delivery**: consumer offsets are committed only after the remote side acknowledges successful production (end-to-end acks)
 - **Backpressure**: channel buffer (default 64) → HTTP/2 flow control → async produce with linger
 - **No partition affinity**: destination uses key-based hashing (franz-go default)
 - **Topic mapping**: identity by default, per-topic overrides in config
@@ -115,17 +117,16 @@ The test suite uses Docker Compose to spin up two Kafka clusters (KRaft, no Zook
 
 ### Benchmark Results (vs MirrorMaker 2)
 
-Tested on AMD Ryzen 9 3900X, 100K messages x 1KB, two local Kafka clusters in Docker.
+Tested on AMD Ryzen 9 3900X, 100K messages x 1KB, 4 parallel producers, two local Kafka clusters in Docker.
 
 | Metric | Bridge | MirrorMaker 2 |
 |---|---|---|
-| **Throughput** | **8,710 msgs/sec (8.5 MB/s)** | 7,584 msgs/sec (7.4 MB/s) |
-| **Latency (end-to-end)** | 222 ms | 208 ms |
-| **Peak CPU** | ~1.2 cores | ~1.5 cores (connector only) |
-| **Peak RAM** | ~28 MiB | ~513 MiB (connector only) |
-| **Idle RAM** | ~14 MiB | ~450 MiB |
+| **Throughput** | **14,112 msgs/sec (13.8 MB/s)** | 8,336 msgs/sec (8.1 MB/s) |
+| **Peak CPU** | ~89% (1 core) | ~55% (connector only) |
+| **Peak RAM** | ~32 MiB | ~517 MiB (connector only) |
+| **Idle RAM** | ~13 MiB | ~435 MiB |
 
-The bridge delivers **15% higher throughput** while using **18x less memory** and **22% less CPU** than MirrorMaker 2. The ~14ms latency difference is due to the configurable batching window (`batching.max_wait`, default 50ms) which trades latency for throughput — tune it down for lower latency.
+The bridge delivers **69% higher throughput** while using **16x less memory** than MirrorMaker 2, with end-to-end acknowledgment (consumer offsets committed only after remote production is confirmed).
 
 ### Installing protoc plugins
 

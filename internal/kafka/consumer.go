@@ -39,10 +39,9 @@ func NewConsumer(ctx context.Context, cfg config.KafkaConfig, f config.FilterCon
 	return cl, nil
 }
 
-// RunConsumer polls records and sends batches to outCh. It commits offsets
-// after each batch is handed off to the channel (at-least-once).
+// RunConsumer polls records and sends batches to outCh. Does not commit offsets —
+// the caller is responsible for committing after delivery is confirmed.
 func RunConsumer(ctx context.Context, cl *kgo.Client, topicFilter filter.TopicFilter, outCh chan<- []*kgo.Record, logger *slog.Logger) {
-	defer cl.Close()
 
 	for {
 		fetches := cl.PollFetches(ctx)
@@ -69,8 +68,7 @@ func RunConsumer(ctx context.Context, cl *kgo.Client, topicFilter filter.TopicFi
 
 		select {
 		case outCh <- batch:
-			cl.CommitUncommittedOffsets(ctx)
-			logger.Debug("committed batch", "records", len(batch))
+			logger.Debug("sent batch to channel", "records", len(batch))
 		case <-ctx.Done():
 			return
 		}
