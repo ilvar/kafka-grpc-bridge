@@ -1,0 +1,35 @@
+mode: client
+
+grpc:
+  connect_addr: "bridge-server:50051"
+  reconnect:
+    initial_interval: 1s
+    max_interval: 30s
+    multiplier: 2.0
+
+kafka:
+  brokers:
+    - "localhost:9093"
+  group_id: "bridge-client"
+
+forward:
+  mode: exact
+  topics:
+    - "responses"
+
+receive:
+  mode: all
+
+topic_mapping:
+  # source_topic: dest_topic
+
+batching:
+  max_size: 100
+  max_wait: 50ms
+  chan_size: 64
+
+# health_addr: ":8080"  # HTTP health endpoint (GET /healthz)
+
+log:
+  level: info
+  format: text

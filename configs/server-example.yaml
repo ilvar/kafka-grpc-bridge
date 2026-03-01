@@ -1,0 +1,33 @@
+mode: server
+
+grpc:
+  listen_addr: ":50051"
+
+kafka:
+  brokers:
+    - "localhost:9092"
+  group_id: "bridge-server"
+
+forward:
+  mode: exact
+  topics:
+    - "events"
+    - "orders"
+
+receive:
+  mode: all
+
+topic_mapping:
+  # source_topic: dest_topic
+  # events: remote-events
+
+batching:
+  max_size: 100
+  max_wait: 50ms
+  chan_size: 64
+
+# health_addr: ":8080"  # HTTP health endpoint (GET /healthz)
+
+log:
+  level: info
+  format: text

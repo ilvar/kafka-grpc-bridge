@@ -1,0 +1,58 @@
+services:
+  kafka1:
+    image: ubuntu/kafka:3.9.1-22.04_edge
+    ports:
+      - "9092:19092"
+    environment:
+      KAFKA_JMX_OPTS: " "
+    volumes:
+      - ../../configs/kafka/kafka1.properties:/etc/kafka/kraft/server.properties:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-storage.sh format -t $$(/opt/kafka/bin/kafka-storage.sh random-uuid) -c /etc/kafka/kraft/server.properties --ignore-formatted 2>/dev/null &&
+        exec /opt/kafka/bin/kafka-server-start.sh /etc/kafka/kraft/server.properties
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  kafka2:
+    image: ubuntu/kafka:3.9.1-22.04_edge
+    ports:
+      - "9094:19092"
+    environment:
+      KAFKA_JMX_OPTS: " "
+    volumes:
+      - ../../configs/kafka/kafka2.properties:/etc/kafka/kraft/server.properties:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-storage.sh format -t $$(/opt/kafka/bin/kafka-storage.sh random-uuid) -c /etc/kafka/kraft/server.properties --ignore-formatted 2>/dev/null &&
+        exec /opt/kafka/bin/kafka-server-start.sh /etc/kafka/kraft/server.properties
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list 2>/dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  mm2:
+    image: ubuntu/kafka:3.9.1-22.04_edge
+    environment:
+      KAFKA_JMX_OPTS: " "
+    depends_on:
+      kafka1:
+        condition: service_healthy
+      kafka2:
+        condition: service_healthy
+    volumes:
+      - ./mm2-config.properties:/etc/kafka/mm2.properties:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - exec /opt/kafka/bin/connect-mirror-maker.sh /etc/kafka/mm2.properties
+    healthcheck:
+      test: ["CMD-SHELL", "echo ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
